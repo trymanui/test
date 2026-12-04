@@ -1,4 +1,5 @@
 import cloudinary from "../lib/cloudiinary.js";
+import { getReceiverSocketId,io } from "../lib/socket.js";
 import Message from "../models/Message.js";
 import User from "../models/User.js";
 
@@ -51,12 +52,12 @@ try {
       return res.status(404).json({ message: "Receiver not found." });
     }
 
-let imageUrl;
-
-if(image){
-  const upload=cloudinary.uploader.upload(image);
-  imageUrl=uploadResponse.secure_url;
-}
+ let imageUrl;
+    if (image) {
+      // upload base64 image to cloudinary
+      const uploadResponse = await cloudinary.uploader.upload(image);
+      imageUrl = uploadResponse.secure_url;
+    }
 
 const newMessage=new Message({
   senderId,
@@ -68,6 +69,12 @@ const newMessage=new Message({
 await newMessage.save()
 
 //todo :: update for real time
+const receiverSocketId=getReceiverSocketId(receiverId);
+if(receiverSocketId)
+io.to(receiverSocketId).emit("newMessage", newMessage);
+
+
+
 res.status(201).json(newMessage);
 
 } catch (error) {
